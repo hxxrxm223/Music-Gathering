@@ -7,7 +7,16 @@ const express = require('express');
 const multer = require('multer');
 const { createClient } = require('@supabase/supabase-js');
 
-const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SESSION_SECRET, ADMIN_PASSWORD } = process.env;
+// 환경변수 정리 (앞뒤 공백, 따옴표, 끝의 /rest/v1 같은 경로를 잘라 실수를 줄임)
+const env = (k) => String(process.env[k] || '').trim().replace(/^["']|["']$/g, '');
+const SUPABASE_URL = (() => {
+  let u = env('SUPABASE_URL');
+  if (u && !/^https?:\/\//.test(u)) u = 'https://' + u;
+  try { return u ? new URL(u).origin : ''; } catch { return ''; }
+})();
+const SUPABASE_SERVICE_ROLE_KEY = env('SUPABASE_SERVICE_ROLE_KEY');
+const SESSION_SECRET = env('SESSION_SECRET');
+const ADMIN_PASSWORD = env('ADMIN_PASSWORD');
 if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY || !SESSION_SECRET) {
   console.error('[설정 필요] SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SESSION_SECRET 환경변수를 넣어 주세요. (README 참고)');
 }
@@ -15,14 +24,20 @@ const sb = createClient(SUPABASE_URL || 'http://localhost', SUPABASE_SERVICE_ROL
   auth: { persistSession: false, autoRefreshToken: false },
 });
 const BUCKET = 'uploads';
-const STORAGE_PREFIX = `${(SUPABASE_URL || '').replace(/\/$/, '')}/storage/v1/object/public/${BUCKET}/`;
+const STORAGE_PREFIX = `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/`;
 
 // Supabase 결과에서 에러면 throw
 const q = async (promise) => {
   const { data, error } = await promise;
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(explain(error.message));
   return data;
 };
+function explain(msg) {
+  if (/fetch failed/i.test(msg)) return `Supabase에 접속할 수 없어요. SUPABASE_URL 값을 확인해 주세요. (지금 값: ${SUPABASE_URL || '비어 있음'})`;
+  if (/Invalid API key|JWT|apikey/i.test(msg)) return 'Supabase 키가 맞지 않아요. SUPABASE_SERVICE_ROLE_KEY에 Secret key(sb_secret_...)를 넣었는지 확인해 주세요.';
+  if (/relation .* does not exist|Could not find the table|schema cache/i.test(msg)) return 'Supabase에 테이블이 없어요. supabase/schema.sql을 SQL Editor에서 실행해 주세요.';
+  return msg;
+}
 const str = (v, n) => String(v ?? '').slice(0, n);
 const fmtTime = (iso) => {
   if (!iso) return '';
@@ -159,6 +174,22 @@ app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] })
 app.get('/intro', (_req, res) => res.redirect('/'));
 app.get('/about', (_req, res) => res.sendFile(path.join(__dirname, 'public', 'page.html')));
 
+// ----- 설정 점검: /api/health 를 열면 무엇이 잘못됐는지 알려줌 (비밀값은 보여주지 않음) -----
+app.get('/api/health', async (_req, res) => {
+  const out = {
+    SUPABASE_URL: SUPABASE_URL || '(비어 있거나 형식이 잘못됨)',
+    SUPABASE_URL_looks_ok: /^https:\/\/[a-z0-9]+\.supabase\.co$/.test(SUPABASE_URL),
+    SUPABASE_SERVICE_ROLE_KEY: SUPABASE_SERVICE_ROLE_KEY ? SUPABASE_SERVICE_ROLE_KEY.slice(0, 10) + '…' : '(비어 있음)',
+    SESSION_SECRET: SESSION_SECRET ? '있음' : '(비어 있음)',
+    ADMIN_PASSWORD: ADMIN_PASSWORD ? '있음' : '(비어 있음)',
+  };
+  try { await q(sb.from('programs').select('id').limit(1)); out.database = 'OK'; }
+  catch (e) { out.database = e.message; }
+  try { await q(sb.storage.getBucket(BUCKET)); out.storage = 'OK'; }
+  catch (e) { out.storage = e.message; }
+  res.json(out);
+});
+
 // ----- 공개 API -----
 app.get('/api/site', async (_req, res) => {
   const site = await getSite();
@@ -190,7 +221,7 @@ app.post('/api/programs/:id/apply', async (req, res) => {
     p_headcount: Math.min(Math.max(parseInt(b.headcount, 10) || 1, 1), 10),
     p_answer: str(b.answer, 1000), p_memo: str(b.memo, 1000),
   });
-  if (error) return res.status(400).json({ error: error.message });
+  if (error) return res.status(400).json({ error: explain(error.message) });
   res.json({ ok: true });
 });
 
@@ -339,7 +370,7 @@ app.get('/api/admin/programs/:id/applications.csv', requireAdmin, async (req, re
 app.use((err, _req, res, _next) => {
   console.error(err);
   if (err instanceof multer.MulterError) return res.status(400).json({ error: '이미지는 4MB 이하만 올릴 수 있어요.' });
-  res.status(500).json({ error: err.message || '서버 오류' });
+  res.status(500).json({ error: explain(err.message || '서버 오류') });
 });
 
 module.exports = app;
