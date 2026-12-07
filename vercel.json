@@ -1,0 +1,5 @@
+{
+  "cleanUrls": true,
+  "redirects": [{ "source": "/intro", "destination": "/", "permanent": false }],
+  "rewrites": [{ "source": "/about", "destination": "/page.html" }]
+}

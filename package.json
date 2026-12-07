@@ -1,13 +1,15 @@
 {
-  "name": "gathering-signup",
-  "version": "1.0.0",
+  "name": "music-gathering",
+  "version": "2.0.0",
   "private": true,
-  "description": "가벼운 프로그램 신청 사이트 (Express + SQLite)",
+  "description": "프로그램 신청 사이트 (Express + Supabase, Vercel 배포)",
   "main": "server.js",
-  "engines": { "node": ">=22.13" },
-  "scripts": { "start": "node --disable-warning=ExperimentalWarning server.js" },
+  "type": "commonjs",
+  "engines": { "node": ">=22" },
+  "scripts": { "start": "node --env-file-if-exists=.env server.js" },
   "dependencies": {
-    "express": "^4.21.2",
+    "@supabase/supabase-js": "^2.120.0",
+    "express": "^5.1.0",
     "multer": "^2.0.2"
   }
 }

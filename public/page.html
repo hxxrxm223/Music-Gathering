@@ -14,7 +14,7 @@
 
   <script src="/common.js"></script>
   <script>
-    const key = location.pathname.replace(/^\/|\/$/g, '') || 'about';
+    const key = 'about';
     const safeUrl = (u) => /^(https?:|mailto:|tel:|\/|#)/.test(u || '') ? u : '#';
     fetch('/api/pages/' + key).then((r) => r.json()).then((p) => {
       renderHeader(p.title);

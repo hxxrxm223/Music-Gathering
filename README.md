@@ -1,55 +1,74 @@
-# 프로그램 신청 사이트 (gathering)
+# Music Gathering · 프로그램 신청 사이트
 
-포스터 카드 목록 → 카드 클릭 → 신청폼. 관리자 페이지에서 프로그램과 신청자를 관리합니다.
-Node.js + Express + 내장 SQLite(node:sqlite)만 사용해서 가볍게 만들었습니다.
+포스터 카드 목록 → 카드 클릭 → 신청폼. 관리자 페이지(`/admin`)에서 프로그램, 신청자, 운영진 소개, 상단 메뉴를 관리합니다.
 
-## 실행 방법
+- 서버: Node.js + Express (Vercel에 그대로 배포)
+- 데이터: Supabase (Postgres 테이블 + 이미지 저장소)
 
-1. Node.js **22.13 이상** 설치 (https://nodejs.org 에서 LTS 버전)
-2. 이 폴더에서:
+---
+
+## 1. Supabase 준비 (5분)
+
+1. https://supabase.com 에서 GitHub로 가입 → **New project**
+   - Name: `music-gathering`, Region: **Northeast Asia (Seoul)**, DB 비밀번호는 따로 적어 두기
+2. 프로젝트가 만들어지면 왼쪽 메뉴 **SQL Editor** → **New query**
+3. 이 저장소의 [`supabase/schema.sql`](supabase/schema.sql) 내용을 전부 붙여넣고 **Run**
+   - 테이블 3개(programs, applications, settings), 신청 처리 함수, 이미지 저장소(`uploads` 버킷), 샘플 프로그램 4개가 만들어져요.
+4. **Project Settings → API Keys**(또는 **Data API**)에서 두 값을 확인해 두세요.
+   - **Project URL** (예: `https://abcd1234.supabase.co`)
+   - **service_role** 키 (secret). 이 키는 절대 공개하거나 채팅에 붙여넣지 마세요.
+
+## 2. Vercel 배포 (5분)
+
+1. https://vercel.com 에서 GitHub로 가입 → **Add New → Project**
+2. `Music-Gathering` 저장소 **Import** (안 보이면 *Adjust GitHub App Permissions*에서 저장소 허용)
+3. Framework는 자동으로 **Express**로 잡혀요. 그대로 두고 **Environment Variables**에 4개 입력:
+
+| 이름 | 값 |
+| --- | --- |
+| `SUPABASE_URL` | Supabase Project URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase service_role 키 |
+| `SESSION_SECRET` | 아무 긴 랜덤 문자열 (예: 비밀번호 생성기로 40자) |
+| `ADMIN_PASSWORD` | 관리자 첫 비밀번호 |
+
+4. **Deploy** → 끝나면 `https://music-gathering-xxx.vercel.app` 주소가 생겨요.
+   - 신청 페이지: `/`  ·  운영진 소개: `/about`  ·  관리자: `/admin`
+5. 관리자에 `ADMIN_PASSWORD`로 로그인한 뒤 **사이트 설정 → 비밀번호 변경**에서 바꿔 두세요. (바꾼 뒤에는 새 비밀번호가 Supabase에 저장되어 쓰여요.)
+
+이후로는 GitHub `main`에 push할 때마다 Vercel이 자동으로 다시 배포해요.
+환경변수를 나중에 바꿨다면 Vercel **Deployments → Redeploy**를 한 번 눌러 주세요.
+
+## 3. 내 PC에서 실행 (선택)
+
+Node.js 22 이상 필요.
 
 ```bash
 npm install
+copy .env.example .env      # Mac/Linux: cp .env.example .env
+# .env 파일을 열어 Supabase 값과 비밀번호 입력
 npm start
 ```
 
-3. 브라우저에서 열기
-   - 신청 페이지: http://localhost:3000
-   - 관리자 페이지: http://localhost:3000/admin
-   - 초기 관리자 비밀번호: `admin1234` → 로그인 후 **사이트 설정 > 비밀번호 변경**에서 꼭 바꿔 주세요.
-
-처음 실행할 때 비밀번호를 정하려면: `ADMIN_PASSWORD=원하는비번 npm start`
-(Windows PowerShell: `$env:ADMIN_PASSWORD="원하는비번"; npm start`)
-포트 변경: `PORT=8080 npm start`
+→ http://localhost:3000 (같은 Supabase 데이터를 사용해요)
 
 ## 관리자 페이지에서 할 수 있는 것
 
-- **프로그램 추가/수정/삭제**: 제목, 한 줄 소개, 일시, 장소, 정원, 포스터 이미지(없으면 배경색+제목으로 자동 포스터), 상세 설명, 추가 질문 1개
-- **신청 받기/마감**: 목록의 `받는 중 / 마감` 버튼 한 번 클릭. 정원이 차면 자동으로 "정원마감"
-- **목록 노출/숨김**
-- **신청자 보기**, 개별 삭제, **엑셀(CSV) 다운로드** (한글 깨짐 없음)
-- **운영진 소개**: `/about` 페이지 내용을 블록(사진 + 제목 + 설명 + 버튼) 단위로 추가·순서 변경·삭제
-- **사이트 설정**: 좌상단 로고 문구, 페이지 제목, 안내 문구
-  - 상단 메뉴: 운영진 소개(/about) / 프로그램 소개(메인 목록 /) / Instagram / Youtube 이름 바꾸기, 보이기·숨기기
-  - Instagram, Youtube 주소 입력 → 메뉴를 누르면 해당 주소가 새 창으로 열림
-  - 추가 메뉴(이름 + 링크)
-- **비밀번호 변경**
+- **프로그램**: 추가·수정·삭제, 포스터 이미지(4MB 이하, 없으면 배경색 + 제목으로 자동 포스터), 정원, 추가 질문 1개, 신청 받기/마감 버튼, 목록 노출/숨김
+- **신청자**: 목록 보기, 삭제, 엑셀(CSV) 다운로드 (한글 안 깨짐). 정원은 동시에 신청해도 넘치지 않게 DB에서 확인해요.
+- **운영진 소개** (`/about`): 사진 + 제목 + 설명 + 버튼 블록을 추가·순서 변경·삭제
+- **사이트 설정**: 로고 문구, 제목, 안내 문구, 상단 메뉴(운영진 소개 / 프로그램 소개 → 메인 목록 / Instagram / Youtube 링크, 보이기·숨기기, 추가 메뉴), 비밀번호 변경
 
 ## 파일 구조
 
 ```
-server.js          서버 + API + DB
-public/index.html  목록(포스터 그리드)
-public/program.html 상세 + 신청폼
-public/page.html   운영진 소개
-public/admin.html  관리자
-public/style.css, common.js
-data/app.db        데이터 (자동 생성, 백업은 이 파일만 복사)
-uploads/           업로드한 포스터 이미지
+server.js             서버 + API (Express, Supabase 사용)
+vercel.json           Vercel 주소 설정 (/about, /admin 등)
+supabase/schema.sql   Supabase에 한 번 실행할 SQL
+public/               화면 (index 목록, program 신청폼, page 운영진 소개, admin 관리자)
+.env.example          로컬 실행용 환경변수 예시
 ```
 
-## 배포 메모
+## 보안 메모
 
-- 데이터가 파일(`data/`, `uploads/`)에 저장되므로 디스크가 유지되는 서버(VPS, Railway/Render의 볼륨 등)에 올리세요.
-- 인터넷에 공개할 때는 HTTPS 뒤에서 실행하세요.
-- 처음 실행 시 샘플 프로그램 4개가 들어 있습니다. 관리자 페이지에서 지우면 됩니다.
+- Supabase 테이블은 RLS가 켜져 있고 정책이 없어서, 브라우저에서 직접은 접근할 수 없고 서버(service_role 키)만 읽고 쓸 수 있어요.
+- `.env` 파일과 service_role 키는 GitHub에 올리지 마세요 (`.gitignore`에 포함됨).
