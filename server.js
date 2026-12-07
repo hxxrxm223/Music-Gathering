@@ -9,8 +9,10 @@ const { createClient } = require('@supabase/supabase-js');
 
 // 환경변수 정리 (앞뒤 공백, 따옴표, 끝의 /rest/v1 같은 경로를 잘라 실수를 줄임)
 const env = (k) => String(process.env[k] || '').trim().replace(/^["']|["']$/g, '');
+// Supabase 프로젝트 주소 (공개돼도 괜찮은 값). 환경변수 SUPABASE_URL이 있으면 그 값을 우선 사용.
+const DEFAULT_SUPABASE_URL = 'https://ijlmpigqloevyibflivl.supabase.co';
 const SUPABASE_URL = (() => {
-  let u = env('SUPABASE_URL');
+  let u = env('SUPABASE_URL') || DEFAULT_SUPABASE_URL;
   if (u && !/^https?:\/\//.test(u)) u = 'https://' + u;
   try { return u ? new URL(u).origin : ''; } catch { return ''; }
 })();
