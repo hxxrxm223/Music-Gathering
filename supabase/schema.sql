@@ -69,6 +69,13 @@ $$;
 revoke all on function public.apply_program from public, anon, authenticated;
 grant execute on function public.apply_program to service_role;
 
+-- 서버 키(service_role)에 권한 주기 (최근 Supabase 프로젝트는 자동으로 주지 않음)
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+alter default privileges in schema public grant all on tables to service_role;
+alter default privileges in schema public grant all on sequences to service_role;
+
 -- 포스터/소개 이미지 저장소 (공개 읽기)
 insert into storage.buckets (id, name, public)
 values ('uploads', 'uploads', true)
