@@ -163,7 +163,7 @@ function publicProgram(p) {
   return {
     id: p.id, title: p.title, summary: p.summary, event_date: p.event_date, location: p.location,
     description: p.description, image: p.image, color: p.color, capacity: p.capacity,
-    remaining, status, extra_question: p.extra_question, updated_at: p.updated_at,
+    remaining, status, extra_question: p.extra_question, form_url: p.form_url || '', updated_at: p.updated_at,
   };
 }
 const toId = (v) => (/^\d+$/.test(String(v)) ? Number(v) : -1);
@@ -304,6 +304,7 @@ async function programFields(body, file) {
     is_open: body.is_open === '1' || body.is_open === 'true',
     is_visible: !(body.is_visible === '0' || body.is_visible === 'false'),
     extra_question: str(body.extra_question, 200),
+    form_url: /^https?:\/\//i.test(str(body.form_url, 500).trim()) ? str(body.form_url, 500).trim() : '',
     updated_at: new Date().toISOString(),
   };
   if (file) f.image = await storeImage(file);

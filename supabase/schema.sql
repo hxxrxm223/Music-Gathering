@@ -28,6 +28,9 @@ create table if not exists public.applications (
   memo text not null default '',
   created_at timestamptz not null default now()
 );
+-- 네이버폼 등 외부 신청 링크
+alter table public.programs add column if not exists form_url text not null default '';
+
 create index if not exists applications_program_id_idx on public.applications(program_id);
 
 create table if not exists public.settings (

@@ -97,6 +97,8 @@
           <p class="hint" id="imgHint"></p>
           <label>상세 설명</label>
           <textarea name="description" rows="5"></textarea>
+          <label>네이버폼 신청 링크</label>
+          <input type="url" name="form_url" placeholder="https://naver.me/... 또는 https://form.naver.com/...">
           <label>추가 질문 (선택, 신청폼에 한 칸 추가)</label>
           <input type="text" name="extra_question" placeholder="예: 알레르기가 있나요?">
           <div class="checks">
@@ -246,7 +248,7 @@
       editingId = p ? p.id : null;
       $('#editorTitle').textContent = p ? '프로그램 수정' : '새 프로그램';
       if (p) {
-        ['title', 'summary', 'location', 'description', 'extra_question', 'capacity', 'color'].forEach((k) => f.elements[k].value = p[k] ?? '');
+        ['title', 'summary', 'location', 'description', 'extra_question', 'form_url', 'capacity', 'color'].forEach((k) => f.elements[k].value = p[k] ?? '');
         f.elements.event_date.value = (p.event_date || '').replace(' ', 'T');
         f.elements.is_open.checked = !!p.is_open; f.elements.is_visible.checked = !!p.is_visible;
       }

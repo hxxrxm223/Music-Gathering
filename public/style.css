@@ -95,3 +95,23 @@ img { max-width: 100%; display: block; }
 .block p { margin: 0 auto; max-width: 620px; color: #444; white-space: pre-wrap; font-size: 16px; line-height: 1.75; }
 .block .cta { display: inline-block; margin-top: 22px; padding: 12px 26px; border: 1px solid #222; border-radius: 999px; font-size: 14px; transition: background .2s, color .2s; }
 .block .cta:hover { background: #111; color: #fff; }
+
+/* 프로그램 상세 (가운데 정렬 + 신청 버튼 + 포스터) */
+.pdetail { max-width: 1000px; margin: 0 auto; padding: 0 0 120px; text-align: center; }
+.pd-head { margin: 64px auto 52px; max-width: 520px; }
+.pd-head h2 { font-size: 22px; font-weight: 500; color: #292622; line-height: 1.4; margin: 0 0 16px; word-break: keep-all; }
+.pd-sub { color: #777; font-size: 14px; margin: 0 0 6px; white-space: pre-wrap; }
+.pd-info { color: #999; font-size: 13px; margin: 0; }
+.pd-info span { margin: 0 8px; color: #ddd; }
+.pd-btn {
+  display: block; width: 100%; max-width: 304px; margin: 25px auto 0; padding: 18px 10px; border-radius: 18px;
+  background: #111; color: #fff; font-size: 17px; font-weight: 700; transition: background .2s;
+}
+a.pd-btn:hover { background: #333; }
+.pd-btn.off { background: #e5e5e5; color: #888; cursor: default; }
+.pd-poster .poster { border-radius: 0; aspect-ratio: auto; min-height: 0; }
+.pd-poster .poster:not(:has(img)) { aspect-ratio: 1 / 1; }
+.pd-poster .poster img { height: auto; object-fit: initial; }
+.pd-poster .badge { display: none; }
+.pd-desc { max-width: 640px; margin: 60px auto 0; text-align: left; white-space: pre-wrap; color: #444; font-size: 16px; line-height: 1.8; }
+.pdetail .back { margin-top: 60px; }
