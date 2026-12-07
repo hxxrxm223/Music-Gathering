@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>소개</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="site-header" id="header"></header>
+    <main class="about" id="page"></main>
+  </div>
+
+  <script src="/common.js"></script>
+  <script>
+    const key = location.pathname.replace(/^\/|\/$/g, '') || 'about';
+    const safeUrl = (u) => /^(https?:|mailto:|tel:|\/|#)/.test(u || '') ? u : '#';
+    fetch('/api/pages/' + key).then((r) => r.json()).then((p) => {
+      renderHeader(p.title);
+      document.getElementById('page').innerHTML = `
+        ${p.intro ? `<p class="about-intro">${esc(p.intro)}</p>` : ''}
+        ${p.blocks.map((b) => `
+          <section class="block">
+            ${b.image ? `<div class="block-img"><img src="${esc(b.image)}" alt="${esc(b.heading)}"></div>`
+                      : (b.color ? `<div class="block-img ph" style="background:${esc(b.color)}"></div>` : '')}
+            ${b.heading ? `<h2>${esc(b.heading)}</h2>` : ''}
+            ${b.text ? `<p>${esc(b.text)}</p>` : ''}
+            ${b.link_label && b.link_url ? `<a class="cta" href="${esc(safeUrl(b.link_url))}" ${/^https?:/.test(b.link_url) ? 'target="_blank" rel="noopener"' : ''}>${esc(b.link_label)}</a>` : ''}
+          </section>`).join('')}`;
+    });
+  </script>
+</body>
+</html>

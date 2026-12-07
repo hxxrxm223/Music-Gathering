@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>프로그램 신청</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="site-header" id="header"></header>
+    <main class="detail" id="detail"></main>
+  </div>
+
+  <script src="/common.js"></script>
+  <script>
+    const id = new URLSearchParams(location.search).get('id');
+    renderHeader();
+
+    fetch('/api/programs/' + encodeURIComponent(id)).then(async (r) => {
+      const box = document.getElementById('detail');
+      if (!r.ok) { box.innerHTML = '<p class="empty">프로그램을 찾을 수 없어요. <a class="back" href="/">← 목록으로</a></p>'; return; }
+      const p = await r.json();
+      const canApply = p.status === 'open';
+      const maxHead = p.remaining !== null ? Math.min(10, p.remaining) : 10;
+      box.innerHTML = `
+        <div>${posterHTML(p)}</div>
+        <div>
+          <h2>${esc(p.title)}</h2>
+          <p class="summary">${esc(p.summary)}</p>
+          <dl class="meta">
+            ${p.event_date ? `<div><dt>일시</dt><dd>${esc(formatDate(p.event_date))}</dd></div>` : ''}
+            ${p.location ? `<div><dt>장소</dt><dd>${esc(p.location)}</dd></div>` : ''}
+            ${p.capacity ? `<div><dt>정원</dt><dd>${p.capacity}명 (잔여 ${p.remaining}석)</dd></div>` : ''}
+          </dl>
+          ${p.description ? `<div class="desc">${esc(p.description)}</div>` : ''}
+
+          <form class="form" id="form">
+            <label>이름 <span class="req">*</span></label>
+            <input type="text" name="name" required maxlength="50">
+            <label>연락처 <span class="req">*</span></label>
+            <input type="tel" name="phone" required placeholder="010-0000-0000" maxlength="30">
+            <label>이메일</label>
+            <input type="email" name="email" maxlength="100">
+            <label>신청 인원</label>
+            <input type="number" name="headcount" value="1" min="1" max="${maxHead || 1}">
+            ${p.extra_question ? `<label>${esc(p.extra_question)}</label><textarea name="answer" maxlength="1000"></textarea>` : ''}
+            <label>남기실 말씀</label>
+            <textarea name="memo" maxlength="1000"></textarea>
+            <label class="agree"><input type="checkbox" name="agree" required> 신청 확인 연락을 위한 개인정보(이름, 연락처, 이메일) 수집에 동의합니다.</label>
+            <button class="btn" ${canApply ? '' : 'disabled'}>${canApply ? '신청하기' : (p.status === 'full' ? '정원이 마감되었어요' : '신청이 마감되었어요')}</button>
+            <p class="msg err" id="msg"></p>
+          </form>
+          <a class="back" href="/">← 목록으로</a>
+        </div>`;
+
+      document.getElementById('form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const f = e.target, btn = f.querySelector('button'), msg = document.getElementById('msg');
+        const data = Object.fromEntries(new FormData(f));
+        data.agree = f.elements.agree.checked;
+        btn.disabled = true; msg.textContent = '';
+        const res = await fetch(`/api/programs/${p.id}/apply`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
+        });
+        const out = await res.json();
+        if (res.ok) {
+          f.outerHTML = `<div class="done"><h3>신청이 완료되었어요 🙌</h3><p>${esc(data.name)}님, 곧 안내 연락을 드릴게요.</p></div>`;
+        } else { msg.textContent = out.error || '신청에 실패했어요.'; btn.disabled = false; }
+      });
+    });
+  </script>
+</body>
+</html>

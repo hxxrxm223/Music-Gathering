@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>gathering</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="site-header" id="header"></header>
+
+    <div class="list-top">
+      <div class="count">전체 <span id="count">0</span> 개</div>
+      <select class="sort" id="sort" aria-label="정렬">
+        <option value="updated">업데이트순</option>
+        <option value="date">일정순</option>
+        <option value="open">신청 가능 먼저</option>
+      </select>
+    </div>
+
+    <main class="grid" id="grid"></main>
+  </div>
+
+  <script src="/common.js"></script>
+  <script>
+    let programs = [];
+    function render() {
+      const sort = document.getElementById('sort').value;
+      const list = [...programs];
+      if (sort === 'date') list.sort((a, b) => (a.event_date || '').localeCompare(b.event_date || ''));
+      if (sort === 'open') list.sort((a, b) => (a.status !== 'open') - (b.status !== 'open'));
+      document.getElementById('count').textContent = list.length;
+      document.getElementById('grid').innerHTML = list.length ? list.map((p) => `
+        <a class="card ${p.status !== 'open' ? 'dim' : ''}" href="/program?id=${p.id}">
+          ${posterHTML(p)}
+          <div class="card-info">
+            <h3>${esc(p.title)}</h3>
+            <p>${esc(formatDate(p.event_date))}${p.location ? ' · ' + esc(p.location) : ''}</p>
+          </div>
+        </a>`).join('') : '<p class="empty">아직 등록된 프로그램이 없어요.</p>';
+    }
+    document.getElementById('sort').addEventListener('change', render);
+    renderHeader();
+    fetch('/api/programs').then((r) => r.json()).then((d) => { programs = d; render(); });
+  </script>
+</body>
+</html>
